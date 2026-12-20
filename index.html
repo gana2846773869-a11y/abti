@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>ABTI · 量子抽象人格鉴定中心</title>
+<style>
+  :root {
+    --bg: #fff6d9;
+    --ink: #1a1a1a;
+    --pink: #ff5c8a;
+    --yellow: #ffd23f;
+    --green: #3bceac;
+    --blue: #4d6cfa;
+    --purple: #9b5de5;
+    --shadow: 4px 4px 0 var(--ink);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 20px 20px, rgba(0,0,0,.07) 2px, transparent 2px);
+    background-size: 28px 28px;
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+  .app { width: 100%; max-width: 520px; padding: 24px 18px 60px; position: relative; }
+  .screen { display: none; animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+  .screen.active { display: block; }
+  @keyframes pop { from { transform: scale(.9) rotate(-1deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .card {
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+  .btn {
+    display: block; width: 100%;
+    font: inherit; font-size: 18px; font-weight: 800;
+    padding: 15px 18px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: var(--yellow);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+    color: var(--ink);
+  }
+  .btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .btn.pink { background: var(--pink); color: #fff; }
+  .btn.ghost { background: #fff; font-size: 15px; }
+  .btn + .btn { margin-top: 12px; }
+
+  /* ---------- 首页 ---------- */
+  .logo {
+    font-size: 64px; font-weight: 900; letter-spacing: 2px; text-align: center;
+    line-height: 1; margin: 10px 0 6px;
+    color: var(--pink);
+    text-shadow: 3px 3px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink);
+    animation: wobble 2.4s ease-in-out infinite;
+  }
+  @keyframes wobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) scale(1.04); } }
+  .subtitle { text-align: center; font-weight: 800; font-size: 18px; margin-bottom: 6px; }
+  .tiny { text-align: center; font-size: 12px; color: #666; margin-bottom: 18px; }
+  .stamp-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 4px; }
+  .stamp {
+    font-size: 12px; font-weight: 800; padding: 4px 10px;
+    border: 2px solid var(--ink); border-radius: 999px; background: var(--green);
+    transform: rotate(var(--r, -2deg));
+  }
+  .intro p { line-height: 1.75; font-size: 15px; margin-bottom: 8px; }
+  .intro b { background: var(--yellow); padding: 0 3px; }
+  .counter { text-align: center; font-size: 13px; margin: 6px 0 16px; color: #444; }
+  .counter span { font-weight: 900; color: var(--pink); font-variant-numeric: tabular-nums; }
+  .floaty { position: fixed; font-size: 30px; pointer-events: none; opacity: .5; z-index: 0; animation: floaty linear infinite; }
+  @keyframes floaty { from { transform: translateY(110vh) rotate(0); } to { transform: translateY(-20vh) rotate(360deg); } }
+  .app > * { position: relative; z-index: 1; }
+
+  /* ---------- 答题 ---------- */
+  .progress-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-weight: 800; font-size: 14px; }
+  .progress { flex: 1; height: 16px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(45deg, var(--pink) 0 10px, #ff86a8 10px 20px); transition: width .4s; }
+  .q-num { display: inline-block; background: var(--ink); color: var(--yellow); font-weight: 900; padding: 3px 10px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+  .q-text { font-size: 21px; font-weight: 900; line-height: 1.5; margin-bottom: 6px; }
+  .q-hint { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .opt {
+    text-align: left; font: inherit; font-size: 16px; font-weight: 700; line-height: 1.5;
+    padding: 14px 16px; border: 3px solid var(--ink); border-radius: 14px;
+    background: #fff; box-shadow: var(--shadow); cursor: pointer;
+    transition: transform .08s, box-shadow .08s, background .15s;
+    display: flex; gap: 10px; align-items: flex-start; color: var(--ink);
+  }
+  .opt:hover { background: #fffbe6; }
+  .opt:active, .opt.picked { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); background: var(--yellow); }
+  .opt .tag { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 900; font-size: 14px; background: var(--green); }
+  .opt:nth-child(2) .tag { background: var(--pink); color: #fff; }
+  .opt:nth-child(3) .tag { background: var(--blue); color: #fff; }
+  .opt:nth-child(4) .tag { background: var(--purple); color: #fff; }
+  .fun-toast {
+    position: fixed; left: 50%; top: 18px; transform: translateX(-50%) translateY(-150%);
+    background: var(--ink); color: var(--yellow); font-weight: 800; font-size: 14px;
+    padding: 10px 16px; border-radius: 12px; z-index: 99; transition: transform .3s; max-width: 90%; text-align: center;
+  }
+  .fun-toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ---------- 加载 ---------- */
+  .loading { text-align: center; padding-top: 40px; }
+  .brain { font-size: 90px; animation: spin 1.2s linear infinite; display: inline-block; }
+  @keyframes spin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg) scale(1); } }
+  .load-text { font-size: 17px; font-weight: 800; min-height: 54px; margin: 20px 0 14px; line-height: 1.6; }
+  .load-log { font-family: "Menlo", monospace; font-size: 12px; text-align: left; background: var(--ink); color: #6f6; border-radius: 12px; padding: 12px; height: 160px; overflow: hidden; border: 3px solid var(--ink); }
+  .load-log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- 结果 ---------- */
+  .res-head { text-align: center; background: var(--pink); color: #fff; position: relative; overflow: hidden; }
+  .res-head .label { font-size: 13px; font-weight: 800; opacity: .9; letter-spacing: 2px; }
+  .res-code { font-size: 54px; font-weight: 900; letter-spacing: 6px; text-shadow: 3px 3px 0 var(--ink); margin: 4px 0; }
+  .res-emoji { font-size: 80px; line-height: 1.1; animation: wobble 2s ease-in-out infinite; display: inline-block; }
+  .res-name { font-size: 26px; font-weight: 900; margin: 6px 0; text-shadow: 2px 2px 0 var(--ink); }
+  .res-slogan { display: inline-block; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 6px 12px; font-weight: 800; font-size: 14px; margin-top: 6px; transform: rotate(-1.5deg); }
+  .rarity { margin-top: 12px; font-size: 13px; font-weight: 700; }
+  .seal {
+    position: absolute; right: 10px; top: 12px; width: 78px; height: 78px; border: 3px solid var(--yellow);
+    border-radius: 50%; color: var(--yellow); font-size: 11px; font-weight: 900; display: grid; place-items: center;
+    transform: rotate(18deg); line-height: 1.2; text-align: center; padding: 6px;
+  }
+  .sec-title { font-size: 18px; font-weight: 900; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .sec-title::before { content: ""; width: 8px; height: 20px; background: var(--pink); border-radius: 3px; border: 2px solid var(--ink); }
+  .desc { line-height: 1.85; font-size: 15px; }
+  .bar-item { margin-bottom: 14px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-bottom: 5px; }
+  .bar-top em { font-style: normal; color: #777; font-weight: 600; font-size: 12px; }
+  .bar { height: 22px; border: 3px solid var(--ink); border-radius: 999px; background: #eee; position: relative; overflow: hidden; }
+  .bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; transition: width 1.2s cubic-bezier(.2,1.3,.4,1); }
+  .bar span { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; font-size: 11px; font-weight: 900; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mini { border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; background: #fffbe6; }
+  .mini .k { font-size: 12px; color: #666; font-weight: 700; }
+  .mini .v { font-size: 15px; font-weight: 900; margin-top: 2px; line-height: 1.4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font-size: 13px; font-weight: 800; padding: 5px 11px; border: 2px solid var(--ink); border-radius: 999px; background: var(--yellow); }
+  .chip:nth-child(3n+2) { background: var(--green); }
+  .chip:nth-child(3n) { background: #c9b6ff; }
+  .list li { list-style: none; padding-left: 26px; position: relative; margin-bottom: 8px; line-height: 1.6; font-size: 15px; }
+  .list li::before { content: attr(data-i); position: absolute; left: 0; top: 0; }
+  .match { display: flex; gap: 10px; }
+  .match > div { flex: 1; border: 2px solid var(--ink); border-radius: 12px; padding: 12px; text-align: center; }
+  .match .e { font-size: 36px; }
+  .match .c { font-weight: 900; letter-spacing: 2px; font-size: 13px; }
+  .match .n { font-weight: 800; font-size: 13px; margin-top: 2px; }
+  .match .t { font-size: 11px; color: #666; margin-bottom: 4px; font-weight: 700; }
+  .disclaimer { font-size: 11px; color: #888; text-align: center; line-height: 1.7; margin-top: 10px; }
+  .all-types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .all-types div { border: 2px solid var(--ink); border-radius: 10px; text-align: center; padding: 8px 2px; font-size: 10px; font-weight: 800; background: #fff; line-height: 1.3; }
+  .all-types div b { display: block; font-size: 24px; }
+  .all-types div.me { background: var(--yellow); transform: scale(1.06) rotate(-3deg); box-shadow: 2px 2px 0 var(--ink); }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 0%,100% { transform: none; } 25% { transform: translateX(-8px) rotate(-2deg); } 75% { transform: translateX(8px) rotate(2deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 首页 -->
+  <section class="screen active" id="s-home">
+    <div class="logo">ABTI</div>
+    <div class="subtitle">🧪 量子抽象人格鉴定 · 第114514代</div>
+    <div class="tiny">Abstract Brain Type Indicator（但其实没人知道全称）</div>
+    <div class="stamp-row">
+      <span class="stamp" style="--r:-4deg">哈佛（河北分校）认证</span>
+      <span class="stamp" style="--r:3deg;background:var(--yellow)">楼下算命大爷背书</span>
+      <span class="stamp" style="--r:-1deg;background:#c9b6ff">准确率 114.514%</span>
+    </div>
+    <div class="card intro" style="margin-top:14px">
+      <p>本测试融合了<b>量子纠缠心理学</b>、<b>赛博周易</b>、<b>MBTI 盗版 2.0</b> 以及<b>东北玄学</b>，经过 0 位专家、3 只鸽子和 1 台会自己关机的电脑联合研发。</p>
+      <p>通过 15 道经过严格乱编的题目，我们将精准测量你的<b>精神电压</b>、<b>内卷系数</b>、<b>社交电导率</b>和<b>脑回路曲率</b>，揭示你灵魂深处那个不为人知的抽象本体。</p>
+      <p style="font-size:13px;color:#666">⚠️ 请凭第一直觉作答。思考太久会导致脑细胞罢工，后果自负。</p>
+    </div>
+    <div class="counter">已有 <span id="cnt">0</span> 位赛博灵魂完成鉴定</div>
+    <button class="btn pink" id="btn-start">🚀 开始鉴定我的精神状态</button>
+    <button class="btn ghost" id="btn-types">👀 偷看全部 16 种人格</button>
+  </section>
+
+  <!-- 全部类型 -->
+  <section class="screen" id="s-types">
+    <div class="card">
+      <div class="sec-title">16 种已被科学（乱编）证实的人格</div>
+      <div class="all-types" id="types-grid"></div>
+      <p class="disclaimer">点击任意人格可查看详情（看了也改变不了你的命运）</p>
+    </div>
+    <button class="btn" id="btn-back">← 回去老实测试</button>
+  </section>
+
+  <!-- 答题 -->
+  <section class="screen" id="s-quiz">
+    <div class="progress-wrap"><div class="progress"><i id="prog"></i></div><span id="prog-text">1/15</span></div>
+    <div class="card" id="q-card">
+      <span class="q-num" id="q-num">Q1</span>
+      <div class="q-text" id="q-text"></div>
+      <div class="q-hint" id="q-hint"></div>
+    </div>
+    <div class="options" id="options"></div>
+  </section>
+
+  <!-- 加载 -->
+  <section class="screen" id="s-loading">
+    <div class="loading">
+      <div class="brain">🧠</div>
+      <div class="load-text" id="load-text">正在初始化量子脑电波扫描仪...</div>
+      <div class="progress" style="margin-bottom:16px"><i id="load-prog"></i></div>
+      <div class="load-log" id="load-log"></div>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section class="screen" id="s-result">
+    <div id="result"></div>
+    <button class="btn pink" id="btn-share">📋 复制结果去群里炫耀</button>
+    <button class="btn" id="btn-retry">🔄 重新测试（结果不会变的，你就是这样的人）</button>
+    <button class="btn ghost" id="btn-types2">👀 看看其他人格都有多离谱</button>
+    <p class="disclaimer">
+      本测试结果仅供娱乐，不具备任何科学依据，<br>就像你的作息一样。<br>
+      如测出不满意的结果，请多测几次直到满意为止，这就是玄学的精髓。
+    </p>
+  </section>
+
+</div>
+<div class="fun-toast" id="toast"></div>
+
+<script>
+/* ================== 维度定义 ==================
+   F 发疯 / W 稳定      —— 精神电压
+   J 卷   / T 躺        —— 内卷系数
+   N 社牛 / K 社恐      —— 社交电导率
+   C 抽象 / Z 正经      —— 脑回路曲率
+*/
+const AXES = [
+  { key: "fw", pos: "F", neg: "W", posName: "发疯", negName: "稳定", title: "精神电压", unit: "V", color: "var(--pink)" },
+  { key: "jt", pos: "J", neg: "T", posName: "卷", negName: "躺", title: "内卷系数", unit: "卷/秒", color: "var(--blue)" },
+  { key: "nk", pos: "N", neg: "K", posName: "社牛", negName: "社恐", title: "社交电导率", unit: "西门子", color: "var(--green)" },
+  { key: "cz", pos: "C", neg: "Z", posName: "抽象", negName: "正经", title: "脑回路曲率", unit: "弯/厘米", color: "var(--purple)" },
+];
+
+/* ================== 题库 ================== */
+const QUESTIONS = [
+  { q: "早上闹钟响了，你的第一反应是？", hint: "请如实作答，闹钟不会告诉别人的",
+    opts: [
+      ["立刻起床，顺便把今天的 to-do list 背一遍", { jt: 2, fw: -1 }],
+      ["关掉，再定一个5分钟后的，循环 8 次", { jt: -1, fw: 1 }],
+      ["把闹钟当成梦里的 BGM 继续睡", { jt: -2, cz: 1 }],
+      ["对着闹钟大喊“你再响一个试试”", { fw: 2, cz: 1 }],
+    ]},
+  { q: "你走在路上，一只鸽子停下来死死盯着你。你会？", hint: "鸽子已经盯着你 3 分钟了",
+    opts: [
+      ["跟它对视，谁先眨眼谁是狗", { cz: 2, fw: 1 }],
+      ["礼貌点头示意，然后绕路走", { nk: -1, fw: -1 }],
+      ["上前搭讪：“兄弟哪个区的？”", { nk: 2, cz: 1 }],
+      ["怀疑它是政府派来的监控无人机", { cz: 2, fw: 2 }],
+    ]},
+  { q: "周五下午 5:59，老板发来两个字：“在吗”", hint: "你的心率已上升至 180",
+    opts: [
+      ["秒回“在的老板！请吩咐”", { jt: 2, nk: 1 }],
+      ["假装没看见，下班后在地铁上回“刚看到”", { jt: -1, nk: -1 }],
+      ["回一个“？”然后关机", { fw: 2, jt: -1 }],
+      ["回“不在，我是他的 AI 助理，有事请留言”", { cz: 2, nk: 1 }],
+    ]},
+  { q: "如果你是一种调料，你会是？", hint: "这道题非常科学，请认真对待",
+    opts: [
+      ["盐 —— 平平无奇但谁都离不开我", { fw: -2, cz: -1 }],
+      ["变态辣辣椒油 —— 谁碰谁哭", { fw: 2, nk: 1 }],
+      ["香菜 —— 爱我的人爱死，恨我的人恨死", { cz: 1, nk: 1 }],
+      ["过期三年的蚝油 —— 一直在角落，无人问津", { nk: -2, jt: -1 }],
+    ]},
+  { q: "群聊里突然安静了 10 分钟，你会？", hint: "空气中弥漫着尴尬的气息",
+    opts: [
+      ["发个表情包救场，顺便开启新话题", { nk: 2 }],
+      ["默默观察，绝不当第一个开口的人", { nk: -2, fw: -1 }],
+      ["发一句“刚才谁放的屁”", { cz: 2, nk: 1, fw: 1 }],
+      ["开始怀疑是不是自己说错了什么，内耗一整晚", { fw: 1, nk: -1, jt: 1 }],
+    ]},
+  { q: "你觉得香蕉是什么？", hint: "没有标准答案，但有错误答案",
+    opts: [
+      ["一种富含钾的水果", { cz: -2, fw: -1 }],
+      ["弯的", { cz: 1, jt: -1 }],
+      ["电话（举到耳边）：“喂？”", { cz: 2, nk: 1 }],
+      ["是猴子的 KPI", { jt: 1, cz: 1 }],
+    ]},
+  { q: "外卖小哥把你的麻辣烫送成了别人的螺蛳粉。你？", hint: "肚子已经开始叫了",
+    opts: [
+      ["打电话让他送回来，坚决维权", { jt: 1, nk: 1, cz: -1 }],
+      ["算了，吃了，人生就是开盲盒", { jt: -2, fw: -1 }],
+      ["吃了，然后给店家打五星好评写小作文", { cz: 2, fw: 1 }],
+      ["坐在门口吃不下也不敢说，默默流泪", { nk: -2, fw: 1 }],
+    ]},
+  { q: "你的手机电量常年保持在？", hint: "科学研究表明电量与灵魂饱和度正相关",
+    opts: [
+      ["80% 以上，低于 50% 浑身难受", { jt: 2, fw: -1 }],
+      ["随缘，没电了就是天意", { jt: -2, cz: 1 }],
+      ["永远 1%，但依然顽强地刷短视频", { fw: 2, jt: -1 }],
+      ["带三个充电宝，我就是移动发电站", { jt: 1, cz: 1 }],
+    ]},
+  { q: "凌晨三点，你最有可能在干什么？", hint: "不许说在睡觉，没人信",
+    opts: [
+      ["睡觉（真的）", { fw: -2, cz: -1 }],
+      ["学习/加班，越夜越清醒", { jt: 2, fw: 1 }],
+      ["躺在床上回忆 7 年前说过的一句尴尬的话", { nk: -2, fw: 1 }],
+      ["在网上和陌生人争论蚂蚁有没有鼻子", { cz: 2, nk: 1 }],
+    ]},
+  { q: "给你一个亿，但代价是你要变成一只鹅。你接受吗？", hint: "是那种会追着人咬的大白鹅",
+    opts: [
+      ["接受，打工人当鹅也不亏", { jt: -1, cz: 1 }],
+      ["不接受，钱不能买走我的尊严", { cz: -2, fw: -1 }],
+      ["接受，然后去公园追着当年欺负我的人咬", { fw: 2, nk: 1 }],
+      ["先问清楚：变了鹅以后还要上班吗？", { jt: 2, cz: 1 }],
+    ]},
+  { q: "朋友跟你说“我没事”，你的理解是？", hint: "人类的语言真是博大精深",
+    opts: [
+      ["那就是没事，好的", { cz: -2, nk: -1 }],
+      ["出大事了，立刻买奶茶上门", { nk: 2, jt: 1 }],
+      ["回复“我也没事”，然后两个人一起没事", { cz: 1, jt: -1 }],
+      ["开始分析标点符号和发送时间，写出 3000 字报告", { fw: 1, jt: 2 }],
+    ]},
+  { q: "请选择一个最符合你精神状态的声音：", hint: "请在脑内播放后再选择",
+    opts: [
+      ["尖锐爆鸣声：啊啊啊啊啊——", { fw: 2, nk: 1 }],
+      ["白噪音：沙沙沙……", { fw: -2, nk: -1 }],
+      ["键盘噼里啪啦声", { jt: 2 }],
+      ["土拨鼠的叫声（但是是 DJ 版）", { cz: 2, fw: 1 }],
+    ]},
+  { q: "请选出你最喜欢的红色：", hint: "我们的色彩专家花了 3 秒钟设计了这道题",
+    opts: [
+      ["🟥 红色", { fw: -1, cz: -1 }],
+      ["🟥 也是红色，但更有态度一点", { fw: 1, nk: 1 }],
+      ["🟥 甲方说的那种五彩斑斓的红", { jt: 2, fw: 1 }],
+      ["🟥 我觉得这是橙色，你们都在骗我", { cz: 2, fw: 1 }],
+    ]},
+  { q: "如果你的人生是一部电影，片名会是？", hint: "已帮你通知了好莱坞",
+    opts: [
+      ["《我在公司当牛马的 365 天》", { jt: 2, fw: 1 }],
+      ["《床》", { jt: -2, nk: -1 }],
+      ["《速度与激情：我和我的精神病院》", { fw: 2, cz: 2 }],
+      ["《社交恐惧症患者的 100 种逃跑路线》", { nk: -2, cz: 1 }],
+    ]},
+  { q: "最后一题：请凭直觉选择一颗土豆。", hint: "这颗土豆将决定你的命运（并不会）",
+    opts: [
+      ["🥔", { fw: -1, jt: 1 }],
+      ["🥔", { cz: 1, nk: 1 }],
+      ["🥔", { fw: 1, jt: -1 }],
+      ["🥔", { cz: 2, nk: -1 }],
+    ]},
+];
+
+/* ================== 人格类型 ================== */
+const TYPES = {
+  FJNC: { emoji: "🌪️", name: "人形自走发疯永动机", slogan: "边哭边卷边营业，主打一个全都要",
+    desc: "你是精神状态与 KPI 齐飞的奇迹物种。白天在工位上疯狂输出，晚上在朋友圈疯狂输出，凌晨在梦里还在给老板做 PPT。你的能量来源至今是科学之谜，有研究者怀疑你体内装了一台核反应堆和三杯冰美式。你发疯但高效，抽象但有逻辑，是所有群聊的气氛组组长兼项目经理。",
+    skills: ["一边崩溃一边把活干完", "能在 3 秒内把任何话题聊成段子", "精神状态越差，工作效率越高"],
+    weak: ["不会休息，休息会让你更焦虑", "情绪比股市波动还大"],
+    job: "直播带货主播 / 创业公司 CEO / 脱口秀演员", element: "五行缺觉", lucky: "第五杯冰美式", rare: 2.33, mate: "WTKZ", enemy: "WJKZ" },
+  FJNZ: { emoji: "📢", name: "会议室咆哮的 PPT 战神", slogan: "这个需求今天必须上线！",
+    desc: "你是职场里最响亮的存在，带着一种“世界要是没有我就会停转”的使命感。你的情绪很满，但都用在了正事上——为了一个字体颜色你能和设计师大战三百回合。你不抽象，你只是太认真了，认真到别人以为你在发疯。",
+    skills: ["开会时间永远不会冷场", "能把 Excel 做成艺术品", "吵架从不输，因为你有数据"],
+    weak: ["把周末当工作日的延伸", "看不得别人摸鱼，自己也不会摸"],
+    job: "产品经理 / 教导主任 / 广场舞领队", element: "五行属火（易燃易爆）", lucky: "激光翻页笔", rare: 4.12, mate: "WTNC", enemy: "FTKC" },
+  FJKC: { emoji: "🥬", name: "深夜 emo 型卷心菜", slogan: "凌晨三点，学习并崩溃",
+    desc: "你是一棵外表平静、内心层层包裹的卷心菜。白天你是安静的好学生/好员工，夜深人静时你一边疯狂刷题一边在备忘录里写发疯文学。你的卷是悄悄的卷，你的疯是偷偷的疯。没有人知道你的大脑里正在同时运行 47 个浏览器标签页。",
+    skills: ["独自完成别人小组都做不完的作业", "备忘录里藏着一部长篇小说", "能把焦虑转化为生产力"],
+    weak: ["想太多，连外卖备注都要斟酌半小时", "睡眠质量约等于零"],
+    job: "程序员 / 研究生 / 网文作者", element: "五行属木（卷曲型）", lucky: "降噪耳机", rare: 6.66, mate: "WTNZ", enemy: "FJNZ" },
+  FJKZ: { emoji: "🔋", name: "高功率内耗发电站", slogan: "我不是在内耗，我是在给地球供电",
+    desc: "你的大脑是一台永不停机的发电机，主要燃料是“我刚才那句话是不是说错了”。你对自己要求极高，对他人极度礼貌，所有的情绪风暴都在内部消化。据测算，你一年内耗产生的能量足以点亮一座中型城市。",
+    skills: ["做事靠谱到让人心疼", "能预判 100 种可能的糟糕结局", "极强的自我反省能力"],
+    weak: ["发出一条消息后要撤回重写三遍", "被夸了会怀疑对方是不是有阴谋"],
+    job: "会计 / 审计 / 拆弹专家", element: "五行属电（220V）", lucky: "一张写满计划的便利贴", rare: 7.21, mate: "WTNC", enemy: "FTNC" },
+  FTNC: { emoji: "🐒", name: "互联网抽象派吗喽", slogan: "我是吗喽，我很快乐，我什么都不想干",
+    desc: "你是互联网冲浪的顶级选手，一切梗的源头和终点。你精神状态极度美丽，从不内卷，只内“梗”。别人上班是为了赚钱，你上班是为了攒素材。你的聊天记录可以直接出版成《当代抽象文学大全》。",
+    skills: ["已读乱回", "表情包储备量超过 10 GB", "能把一切悲剧变成喜剧"],
+    weak: ["正经话说不过三句", "被问到人生规划时会突然学猴叫"],
+    job: "表情包设计师 / 段子手 / 公园猴山管理员", element: "五行缺正经", lucky: "一根香蕉（是电话）", rare: 9.42, mate: "WJKZ", enemy: "FJKZ" },
+  FTNZ: { emoji: "🥁", name: "退堂鼓表演艺术家", slogan: "说好的一起努力，我先走一步",
+    desc: "你的热情来得快去得也快。今天宣布要健身减肥，明天就在火锅店发朋友圈。你是所有计划的发起人，也是第一个退出的人。但你的真诚和社交能力让人无法生气——毕竟每次退堂鼓，你都敲得那么响亮、那么有节奏感。",
+    skills: ["一天能想出 30 个创业点子", "极强的情绪感染力", "退出时还能让大家笑着送你走"],
+    weak: ["办了 6 张健身卡，去了 2 次", "三分钟热度，第四分钟已经在想别的事"],
+    job: "活动策划 / 婚礼主持 / 健身房销售", element: "五行属风（来去自如）", lucky: "一张没用过的健身卡", rare: 8.08, mate: "WJKC", enemy: "WJNZ" },
+  FTKC: { emoji: "🛌", name: "被窝里的发疯文学家", slogan: "我在被窝里发疯，世界与我无关",
+    desc: "你的发疯从不打扰任何人，因为它全部发生在被窝里。表面上你是一个安静的社恐，实际上你在小号上已经写了几十万字的发疯文学。你拒绝内卷，拒绝社交，只接受被窝和 WiFi。你是孤独的哲学家，也是最真实的抽象艺术家。",
+    skills: ["小号粉丝比大号多", "能在 1 平米的床上度过 72 小时", "发疯文学造诣极高"],
+    weak: ["接电话前要做 10 分钟心理建设", "外卖到了不敢开门拿"],
+    job: "自由撰稿人 / 深夜电台 DJ / 隐士", element: "五行属被（棉被）", lucky: "电热毯", rare: 10.24, mate: "WJNZ", enemy: "FJNZ" },
+  FTKZ: { emoji: "🍄", name: "阴暗爬行的赛博蘑菇", slogan: "嘿嘿……我在角落里长得很好",
+    desc: "你喜欢阴暗潮湿的环境（指拉上窗帘的房间），在不被注意的角落里茁壮生长。你的情绪很丰富但从不外露，偶尔会在没人的时候阴暗地扭曲爬行。你不卷，但你也不是不努力——你只是在用蘑菇的节奏生活。",
+    skills: ["在任何聚会上隐身", "对窗帘有极高的要求", "能精准判断人群中谁是同类"],
+    weak: ["阳光过敏（精神上的）", "被点名时会原地蒸发"],
+    job: "夜班保安 / 档案管理员 / 菌类研究员", element: "五行属阴（湿度 90%）", lucky: "遮光窗帘", rare: 5.55, mate: "WTNC", enemy: "FJNC" },
+  WJNC: { emoji: "🤹", name: "情绪稳定的抽象卷王", slogan: "我很正常，只是你们跟不上我的脑回路",
+    desc: "你是罕见的“稳定型抽象人格”。你能一边情绪稳定地完成所有工作，一边面不改色地说出让全场沉默的抽象发言。你的大脑像一台装了外星系统的超级计算机——效率极高，但输出格式永远让人看不懂。",
+    skills: ["用最平静的语气说最离谱的话", "多线程处理任务", "开会时的冷笑话让全场冻住"],
+    weak: ["没人能 get 到你的笑点", "别人以为你在开玩笑时你其实是认真的"],
+    job: "科学家 / 广告创意总监 / 外星人地球联络员", element: "五行属金（金属感十足）", lucky: "一个魔方", rare: 3.14, mate: "FTKZ", enemy: "WJKZ" },
+  WJNZ: { emoji: "💼", name: "人间清醒打工人", slogan: "老板的梦中情人，同事的噩梦",
+    desc: "你是职场教科书级别的存在：情绪稳定、执行力强、社交得体、说话靠谱。你每天按时打卡、按时交付、按时健身、按时睡觉。说实话，你可能是这个测试里唯一的正常人。但正因为如此，你在这个抽象的世界里显得格外抽象。",
+    skills: ["永远不会忘记回消息", "日程表精确到分钟", "能在任何场合说出得体的话"],
+    weak: ["被大家默认为“什么活都能接”的人", "过于正常，以至于参加不了任何发疯话题"],
+    job: "HR / 投行精英 / 新闻联播主持人", element: "五行齐全（罕见）", lucky: "一支好用的签字笔", rare: 4.44, mate: "FTKC", enemy: "FTNZ" },
+  WJKC: { emoji: "🧘", name: "赛博修仙者", slogan: "道友，我已经闭关三年了",
+    desc: "你是安静的强者。不说话、不社交、不发疯，但默默修炼。你可能在研究某个冷门领域，可能在独自练一门手艺，也可能在研究宇宙的终极奥秘。你的思维方式很抽象，但你自己逻辑自洽。总有一天，你会突然出关，惊艳所有人。",
+    skills: ["专注力强到可以无视一切噪音", "掌握一项没人知道的奇怪技能", "拥有自己的一套宇宙理论"],
+    weak: ["与世隔绝，不知道最近流行什么梗", "说出来的话需要配字幕和注释"],
+    job: "独立开发者 / 古籍修复师 / 山顶道观主持", element: "五行属玄（玄之又玄）", lucky: "一个蒲团", rare: 2.71, mate: "FTNZ", enemy: "FJNC" },
+  WJKZ: { emoji: "📊", name: "精密运转的人形 Excel", slogan: "一切尽在我的表格之中",
+    desc: "你的大脑由行和列组成。你热爱规划、热爱秩序、热爱一切可以量化的东西。你的情绪像财务报表一样平稳，你的生活像流水线一样精准。别人眼里的无聊，是你眼里的美好。你可能是唯一一个认真看完这个测试免责声明的人。",
+    skills: ["收纳整理大师", "能记住所有人的生日", "Ctrl+S 的频率比呼吸还高"],
+    weak: ["计划被打乱时会原地死机", "无法理解“随便吃点”是什么意思"],
+    job: "精算师 / 图书馆管理员 / 火车调度员", element: "五行属土（非常踏实）", lucky: "标签打印机", rare: 5.20, mate: "FTNC", enemy: "FJNC" },
+  WTNC: { emoji: "🦥", name: "松弛感天花板", slogan: "急什么，地球又不会明天爆炸",
+    desc: "你是行走的人形镇定剂。天塌下来你会说“那正好不用上班了”。你社交随和、心态平稳、从不内卷，用一种近乎禅意的抽象态度对待生活。你就像公园里遛鸟的大爷——不管世界多么疯狂，你都悠然自得。",
+    skills: ["在 deadline 前一小时依然能睡着", "化解一切矛盾的能力", "让焦虑的人在你身边冷静下来"],
+    weak: ["松弛到被别人以为是没睡醒", "迟到被问起时会说“时间是个相对概念”"],
+    job: "公园遛鸟大爷 / 瑜伽老师 / 海边民宿老板", element: "五行属水（流动型）", lucky: "一把躺椅", rare: 6.18, mate: "FJKZ", enemy: "FJNZ" },
+  WTNZ: { emoji: "🦋", name: "佛系社交花蝴蝶", slogan: "好的收到，哈哈哈哈",
+    desc: "你是社交场合的润滑剂，不卷不疯，就是开心。你和谁都能聊几句，但对什么都不太执着。你的口头禅是“都行”“可以”“哈哈哈”。你对生活要求不高，有吃有喝有朋友就满足了。你是群聊里最受欢迎的人，因为你永远不会让任何人尴尬。",
+    skills: ["“哈哈哈”能打出 20 种不同的情绪", "在任何饭局上都能找到话题", "朋友多到记不住名字"],
+    weak: ["选择困难症晚期，“都行”说了一辈子", "对任何事都只有三分钟的了解"],
+    job: "导游 / 前台 / 社区居委会主任", element: "五行属花（向日葵）", lucky: "一包瓜子", rare: 7.77, mate: "FJKC", enemy: "WJKC" },
+  WTKC: { emoji: "🌚", name: "已读不回的哲学家", slogan: "我不是没回，我是在思考存在的意义",
+    desc: "你看到了消息，你思考了消息，然后你决定不回。这不是冷漠，这是一种哲学立场。你安静、松弛、自洽，脑子里装满了奇奇怪怪的问题，比如“如果人类没有手肘会怎样”。你是被低估的思想家，只是暂时还没人发现。",
+    skills: ["对任何事情都能提出一个奇怪的角度", "独处能力 MAX", "情绪稳定到像一块石头"],
+    weak: ["消息未读红点堆积如山", "被问“你在想什么”时无法用人类语言解释"],
+    job: "哲学系讲师 / 灯塔看守员 / 猫", element: "五行属月（暗面）", lucky: "一本看不懂的书", rare: 4.04, mate: "FJNC", enemy: "WTNZ" },
+  WTKZ: { emoji: "🪴", name: "一株会呼吸的电子盆栽", slogan: "只要有 WiFi 和外卖，我就能活",
+    desc: "你是最接近植物的人类形态。你不卷、不疯、不社交，安静地待在属于自己的角落里进行光合作用（刷手机）。你的需求极其简单：充足的睡眠、稳定的网络、按时到达的外卖。你可能是这个疯狂世界里最幸福的人。",
+    skills: ["一个人在家待一个月毫无压力", "极低的物欲和社交需求", "永远不会被卷到"],
+    weak: ["出门需要提前三天做准备", "已经很久没有见过阳光了"],
+    job: "居家办公 / 植物园看守 / 一株真正的植物", element: "五行属木（盆栽型）", lucky: "一根超长的充电线", rare: 8.88, mate: "FJNC", enemy: "WJNZ" },
+};
+
+/* ================== 工具 ================== */
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => Math.random() * (b - a) + a;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+let toastTimer;
+function toast(msg, ms = 2200) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+/* 漂浮 emoji 背景 */
+["🧠", "🥔", "🐒", "🍄", "🌀", "🦆", "💊", "🔮", "🪿"].forEach((e, i) => {
+  const d = document.createElement("div");
+  d.className = "floaty";
+  d.textContent = e;
+  d.style.left = rand(0, 95) + "vw";
+  d.style.animationDuration = rand(14, 28) + "s";
+  d.style.animationDelay = -rand(0, 25) + "s";
+  document.body.appendChild(d);
+});
+
+/* 假计数器 */
+let cnt = 1145140 + Math.floor(Math.random() * 9999);
+setInterval(() => { cnt += Math.floor(rand(1, 7)); $("cnt").textContent = cnt.toLocaleString(); }, 800);
+$("cnt").textContent = cnt.toLocaleString();
+
+/* ================== 答题逻辑 ================== */
+let idx = 0, scores, times, qStart, idleTimer, locked = false;
+const IDLE_MSGS = [
+  "🧠 检测到脑细胞罢工，请凭直觉作答！",
+  "⏰ 再想下去量子态就要坍缩了！",
+  "🐒 别想了，吗喽都选完了",
+  "🔮 楼下大爷说：想太久的人一般都选 C",
+];
+const PICK_MSGS = [
+  "✅ 已记录，你的脑电波出现了异常波动",
+  "📡 已同步至平行宇宙数据库",
+  "🧪 精神成分分析中...",
+  "👀 有意思，非常有意思",
+  "🦆 鸭鸭表示震惊",
+  "📈 抽象浓度 +1",
+  "🫨 这个选择让 AI 沉默了",
+];
+
+function startQuiz() {
+  idx = 0;
+  scores = { fw: 0, jt: 0, nk: 0, cz: 0 };
+  times = [];
+  show("s-quiz");
+  renderQ();
+}
+
+function renderQ() {
+  locked = false;
+  const item = QUESTIONS[idx];
+  $("q-num").textContent = "Q" + (idx + 1);
+  $("q-text").textContent = item.q;
+  $("q-hint").textContent = "💡 " + item.hint;
+  $("prog").style.width = (idx / QUESTIONS.length) * 100 + "%";
+  $("prog-text").textContent = idx + 1 + "/" + QUESTIONS.length;
+  const box = $("options");
+  box.innerHTML = "";
+  // 土豆题和红色题不打乱顺序以外，其余打乱选项
+  const order = item.opts.map((_, i) => i);
+  if (!/土豆|红色/.test(item.q)) order.sort(() => Math.random() - 0.5);
+  order.forEach((oi, k) => {
+    const [text, eff] = item.opts[oi];
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = `<span class="tag">${"ABCD"[k]}</span><span>${text}</span>`;
+    b.onclick = () => choose(b, eff);
+    box.appendChild(b);
+  });
+  const card = $("q-card");
+  card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  qStart = Date.now();
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => toast(pick(IDLE_MSGS), 2600), 9000);
+}
+
+function choose(btn, eff) {
+  if (locked) return;
+  locked = true;
+  clearTimeout(idleTimer);
+  times.push(Date.now() - qStart);
+  btn.classList.add("picked");
+  for (const k in eff) scores[k] += eff[k];
+  if (Math.random() < 0.35) toast(pick(PICK_MSGS), 1300);
+  setTimeout(() => {
+    idx++;
+    if (idx < QUESTIONS.length) renderQ();
+    else runLoading();
+  }, 380);
+}
+
+/* ================== 伪科学加载 ================== */
+const LOAD_STEPS = [
+  "正在扫描你的脑电波频率...",
+  "正在连接平行宇宙的另一个你...",
+  "正在咨询楼下算命大爷...",
+  "正在用塔罗牌交叉验证数据...",
+  "正在计算你体内的吗喽浓度...",
+  "正在向鸽子情报局调取档案...",
+  "检测到精神状态异常，正在重新校准...",
+  "量子态即将坍缩，请勿眨眼...",
+];
+const LOG_LINES = [
+  "> init quantum_brain_scanner v114.514",
+  "> loading 周易.dll ... OK",
+  "> loading 东北玄学_patch.zip ... OK",
+  "> 检测到大脑褶皱数量: {n} (正常人类: 不知道)",
+  "> 分析答题犹豫值: {t}s",
+  "> 平行宇宙同步率: {p}%",
+  "> WARNING: 抽象浓度超出仪器量程",
+  "> 正在掷骰子决定你的命运... 🎲 {d}",
+  "> 咨询 ChatGPT 的远房表哥 ... 已读不回",
+  "> 鸽子情报局回复: 咕咕咕",
+  "> 校准水逆系数 ... 水星说它这周不顺",
+  "> 计算五行属性 ... 发现缺觉",
+  "> 正在生成鉴定报告 ... 99%",
+  "> 正在生成鉴定报告 ... 99.9%",
+  "> 正在生成鉴定报告 ... 99.99%",
+  "> DONE ✓ 你的灵魂已被成功解析",
+];
+
+function runLoading() {
+  show("s-loading");
+  const log = $("load-log");
+  log.innerHTML = "";
+  const avgT = (times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(2);
+  let step = 0, line = 0;
+  const total = 4200;
+  const t0 = Date.now();
+  const textTimer = setInterval(() => { $("load-text").textContent = LOAD_STEPS[step++ % LOAD_STEPS.length]; }, 550);
+  const logTimer = setInterval(() => {
+    if (line >= LOG_LINES.length) return;
+    const s = LOG_LINES[line++]
+      .replace("{n}", Math.floor(rand(3, 9999)))
+      .replace("{t}", avgT)
+      .replace("{p}", rand(60, 99.9).toFixed(1))
+      .replace("{d}", Math.ceil(rand(0, 6)));
+    const d = document.createElement("div");
+    d.textContent = s;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }, total / LOG_LINES.length);
+  const progTimer = setInterval(() => {
+    const p = Math.min(1, (Date.now() - t0) / total);
+    $("load-prog").style.width = (p < 0.9 ? p : 0.9 + (p - 0.9) * 0.3) * 100 + "%";
+  }, 50);
+  setTimeout(() => {
+    clearInterval(textTimer); clearInterval(logTimer); clearInterval(progTimer);
+    $("load-prog").style.width = "100%";
+    setTimeout(() => showResult(avgT), 300);
+  }, total);
+}
+
+/* ================== 结果 ================== */
+// 每个维度可能的最大绝对分值，用于换算百分比
+const MAX = { fw: 0, jt: 0, nk: 0, cz: 0 };
+QUESTIONS.forEach((q) => {
+  for (const k in MAX) MAX[k] += Math.max(...q.opts.map((o) => Math.abs(o[1][k] || 0)));
+});
+
+function getCode(s) {
+  return AXES.map((a) => (s[a.key] > 0 ? a.pos : s[a.key] < 0 ? a.neg : (Math.random() < 0.5 ? a.pos : a.neg))).join("");
+}
+
+function speedComment(avg) {
+  if (avg < 1.2) return "⚡ 答题速度快到可疑，疑似未读题直接乱点，建议去医院检查一下手指";
+  if (avg < 3) return "🎯 答题节奏极佳，直觉系选手，大脑与手指高度同步";
+  if (avg < 6) return "🤔 你在每道题上都认真思考了，这在本测试中是不必要的";
+  return "🐢 平均每题思考超过 6 秒，你可能是唯一一个把这当真的人";
+}
+
+let lastCode = null;
+function showResult(avgT) {
+  const code = getCode(scores);
+  lastCode = code;
+  renderResult(code, scores, avgT);
+  show("s-result");
+  requestAnimationFrame(() => setTimeout(() => {
+    document.querySelectorAll("#result .bar i").forEach((el) => (el.style.width = el.dataset.w));
+  }, 100));
+}
+
+function renderResult(code, s, avgT) {
+  const T = TYPES[code];
+  const bars = AXES.map((a) => {
+    const v = s ? s[a.key] : (code.includes(a.pos) ? 1 : -1) * MAX[a.key] * 0.6;
+    const pct = Math.round(50 + (v / MAX[a.key]) * 50);
+    const fake = (pct * rand(2.1, 3.3)).toFixed(1);
+    return `<div class="bar-item">
+      <div class="bar-top"><span>${a.title}</span><em>${fake} ${a.unit}</em></div>
+      <div class="bar"><i data-w="${pct}%" style="background:${a.color}"></i>
+        <span><b>${a.posName} ${pct}%</b><b>${a.negName} ${100 - pct}%</b></span></div>
+    </div>`;
+  }).join("");
+  const mate = TYPES[T.mate], enemy = TYPES[T.enemy];
+  const abstractIdx = rand(60, 99.9).toFixed(1);
+  const html = `
+    <div class="card res-head">
+      <div class="seal">量子认证<br>绝对准确<br>NO.${Math.floor(rand(1000, 9999))}</div>
+      <div class="label">您的抽象人格鉴定结果</div>
+      <div class="res-emoji">${T.emoji}</div>
+      <div class="res-code">${code}</div>
+      <div class="res-name">${T.name}</div>
+      <div class="res-slogan">「${T.slogan}」</div>
+      <div class="rarity">🌍 全球仅有 ${T.rare}% 的人与你同款 · 抽象指数 ${abstractIdx}</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">四维精神光谱分析</div>
+      ${bars}
+    </div>
+
+    <div class="card">
+      <div class="sec-title">人格深度剖析</div>
+      <p class="desc">${T.desc}</p>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">玄学档案</div>
+      <div class="grid2">
+        <div class="mini"><div class="k">🔥 五行属性</div><div class="v">${T.element}</div></div>
+        <div class="mini"><div class="k">🍀 幸运物品</div><div class="v">${T.lucky}</div></div>
+        <div class="mini"><div class="k">🧬 灵魂成分</div><div class="v">${Math.floor(rand(30, 70))}% 碳水 + ${Math.floor(rand(10, 30))}% 怨气</div></div>
+        <div class="mini"><div class="k">🔢 幸运数字</div><div class="v">${pick(["114514", "250", "3.14", "996", "404", "0（摆烂）", "∞"])}</div></div>
+      </div>
+      <div class="mini" style="margin-top:10px"><div class="k">💼 天选职业</div><div class="v">${T.job}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">天赋技能</div>
+      <ul class="list">${T.skills.map((x) => `<li data-i="✨">${x}</li>`).join("")}</ul>
+      <div class="sec-title" style="margin-top:14px">致命弱点</div>
+      <ul class="list">${T.weak.map((x) => `<li data-i="💀">${x}</li>`).join("")}</ul>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">人际关系量子纠缠图</div>
+      <div class="match">
+        <div style="background:#e6fff6"><div class="t">💕 灵魂伴侣</div><div class="e">${mate.emoji}</div><div class="c">${T.mate}</div><div class="n">${mate.name}</div></div>
+        <div style="background:#ffe6ee"><div class="t">⚔️ 宿命天敌</div><div class="e">${enemy.emoji}</div><div class="c">${T.enemy}</div><div class="n">${enemy.name}</div></div>
+      </div>
+    </div>
+
+    ${avgT ? `<div class="card"><div class="sec-title">答题行为侧写</div>
+      <p class="desc">平均每题用时 <b>${avgT}</b> 秒。<br>${speedComment(+avgT)}</p></div>` : ""}
+
+    <div class="card">
+      <div class="sec-title">大师赠言</div>
+      <p class="desc">${pick([
+        "人生就像一颗土豆，怎么做都好吃，除非发芽了。",
+        "你的精神状态很美丽，请继续保持，但别保持太久。",
+        "命里有时终须有，命里无时……那就点个外卖吧。",
+        "宇宙的尽头不是编制，是你的被窝。",
+        "不要因为走得太远，而忘记了自己为什么要发疯。",
+        "贫道掐指一算，你今晚又要熬夜了。",
+        "世界是个草台班子，而你是其中最抽象的那根草。",
+      ])}</p>
+    </div>`;
+  $("result").innerHTML = html;
+}
+
+/* 全部类型 */
+function renderTypes() {
+  $("types-grid").innerHTML = Object.entries(TYPES).map(([c, t]) =>
+    `<div data-c="${c}" class="${c === lastCode ? "me" : ""}"><b>${t.emoji}</b>${c}<br>${t.name}</div>`
+  ).join("");
+  $("types-grid").querySelectorAll("div").forEach((d) => {
+    d.style.cursor = "pointer";
+    d.onclick = () => {
+      renderResult(d.dataset.c, null, null);
+      show("s-result");
+      setTimeout(() => document.querySelectorAll("#result .bar i").forEach((el) => (el.style.width = el.dataset.w)), 100);
+    };
+  });
+  show("s-types");
+}
+
+/* 分享 */
+function share() {
+  const code = lastCode;
+  if (!code) return toast("你还没测呢，先测再炫耀！");
+  const T = TYPES[code];
+  const txt = `【ABTI 量子抽象人格鉴定】\n我是 ${T.emoji} ${code}「${T.name}」\n${T.slogan}\n全球仅 ${T.rare}% 的人与我同款\n五行：${T.element}｜灵魂伴侣：${T.mate}\n——哈佛（河北分校）认证，准确率 114.514%\n快来测测你的精神状态👉 ${location.href}`;
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+    .then(() => toast("📋 已复制！快去群里发疯吧"))
+    .catch(() => { prompt("复制下面的内容：", txt); });
+}
+
+$("btn-start").onclick = startQuiz;
+$("btn-retry").onclick = () => { toast("🔮 大师说：命运是改变不了的，但你可以试试", 1800); startQuiz(); };
+$("btn-types").onclick = renderTypes;
+$("btn-types2").onclick = renderTypes;
+$("btn-back").onclick = () => show("s-home");
+$("btn-share").onclick = share;
+</script>
+</body>
+</html>
